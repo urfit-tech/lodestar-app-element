@@ -1,9 +1,10 @@
 import BraftEditor from 'braft-editor'
 import 'braft-editor/dist/index.css'
 import 'braft-editor/dist/output.css'
-import React, { useRef } from 'react'
+import React, { useMemo, useRef } from 'react'
 import styled, { css } from 'styled-components'
 import { isHTMLString } from '../../helpers'
+import { sanitizeRichText } from '../../helpers/richText'
 import QuotationLeft from '../../images/quotation-left.png'
 import QuotationRight from '../../images/quotation-right.png'
 
@@ -191,6 +192,16 @@ export const BraftContent: React.FC<{
   customizedStyle?: string
 }> = ({ isEditable, onEdit, children, customizedStyle }) => {
   const ref = useRef<HTMLDivElement | null>(null)
+  // 內容可能來自會員（評價、問題、回覆、作業），顯示前一律過濾：事件屬性、script、javascript: 連結等都不會進到頁面
+  const html = useMemo(
+    () =>
+      sanitizeRichText(
+        typeof children === 'string' && isHTMLString(children)
+          ? children
+          : BraftEditor.createEditorState(children).toHTML(),
+      ),
+    [children],
+  )
   return (
     <div className="d-flex align-items-center">
       <StyledBraftContent
@@ -205,12 +216,7 @@ export const BraftContent: React.FC<{
             ref.current?.blur()
           }
         }}
-        dangerouslySetInnerHTML={{
-          __html:
-            typeof children === 'string' && isHTMLString(children)
-              ? children
-              : BraftEditor.createEditorState(children).toHTML(),
-        }}
+        dangerouslySetInnerHTML={{ __html: html }}
         customizedStyle={customizedStyle}
       />
     </div>
